@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>오늘의 서울 무드</title>
+<meta name="description" content="오늘 서울 날씨에 어울리는 동네를 추천해드려요">
+<meta property="og:title" content="오늘의 서울 무드">
+<meta property="og:description" content="오늘 서울 날씨에 어울리는 동네를 추천해드려요">
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+<style>
+  :root {
+    --bg: #FAFAF7;
+    --surface: #FFFFFF;
+    --text: #191F28;
+    --text-sub: #4E5968;
+    --text-muted: #8B95A1;
+    --line: #F2F4F6;
+    --line-strong: #E5E8EB;
+    --accent: #3182F6;
+    --radius-card: 20px;
+    --radius-btn: 14px;
+    --radius-chip: 999px;
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.03), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-btn: 0 1px 2px rgba(0,0,0,0.04);
+    --mood-tint: #FFF7E6;
+    --mood-accent: #F5A623;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    font-feature-settings: 'ss06';
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 50% -200px, var(--mood-tint) 0%, transparent 60%),
+      var(--bg);
+    transition: background 0.6s ease;
+  }
+
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 20px 80px;
+  }
+
+  /* ===== Header / Hero ===== */
+  header.hero {
+    padding: 24px 0 40px;
+    text-align: left;
+  }
+
+  .date-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-chip);
+    font-size: 13px;
+    color: var(--text-sub);
+    font-weight: 500;
+    margin-bottom: 32px;
+  }
+
+  .hero-label {
+    font-size: 15px;
+    color: var(--text-sub);
+    font-weight: 500;
+    margin-bottom: 16px;
+  }
+
+  .mood-emoji {
+    font-size: 72px;
+    line-height: 1;
+    margin-bottom: 16px;
+    display: inline-block;
+    animation: floaty 4s ease-in-out infinite;
+  }
+
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .mood-title {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin: 0 0 8px;
+    color: var(--text);
+  }
+
+  .mood-subtitle {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-sub);
+    margin: 0 0 20px;
+    letter-spacing: -0.02em;
+  }
+
+  .weather-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-chip);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+
+  .weather-chip .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mood-accent);
+  }
+
+  /* ===== Section header ===== */
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 16px 4px 16px;
+  }
+
+  .section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .section-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* ===== Cards ===== */
+  .cards {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 560px) {
+    .cards { grid-template-columns: 1fr; }
+    .mood-title { font-size: 34px; }
+    .mood-emoji { font-size: 64px; }
+  }
+
+  /* ===== Flip Card Structure ===== */
+  .flip-card {
+    perspective: 1400px;
+    cursor: pointer;
+    opacity: 0;
+    animation: cardIn 0.5s cubic-bezier(.2, .8, .2, 1) forwards;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .flip-card:nth-child(1) { animation-delay: 0.05s; }
+  .flip-card:nth-child(2) { animation-delay: 0.15s; }
+  .flip-card:nth-child(3) { animation-delay: 0.25s; }
+  .flip-card:nth-child(4) { animation-delay: 0.35s; }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .flip-card-inner {
+    position: relative;
+    display: grid;
+    grid-template-areas: "face";
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+  }
+
+  .flip-card.flipped .flip-card-inner {
+    transform: rotateY(180deg);
+  }
+
+  .face {
+    grid-area: face;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  /* ===== Back Face (Tarot) ===== */
+  .face-back {
+    background: linear-gradient(155deg, var(--mood-tint) 0%, #FFFFFF 85%);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    min-height: 360px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-back-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    z-index: 1;
+  }
+
+  .back-hint {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mood-accent);
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 7px 14px;
+    border-radius: var(--radius-chip);
+    letter-spacing: -0.01em;
+    animation: hintPulse 1.8s ease-in-out infinite;
+    z-index: 2;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    white-space: nowrap;
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { opacity: 0.9; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+  }
+
+  .flip-card.flipped .back-hint {
+    animation: none;
+  }
+
+  /* ===== Front Face (Info) ===== */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line);
+    transform: rotateY(180deg);
+  }
+
+  .card-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--mood-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 14px;
+  }
+
+  .card-name {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin: 0 0 4px;
+  }
+
+  .card-tag {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mood-accent);
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+
+  .card-desc {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-sub);
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .places {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  .places li {
+    font-size: 13px;
+    color: var(--text-sub);
+    padding: 4px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+  }
+
+  .places li::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--mood-accent);
+    margin-top: 7px;
+    flex-shrink: 0;
+  }
+
+  /* ===== Actions ===== */
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: var(--radius-btn);
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    border: none;
+    transition: transform 0.1s ease, background 0.2s ease;
+    box-shadow: var(--shadow-btn);
+  }
+
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--text);
+    color: #FFFFFF;
+  }
+
+  .btn-primary:hover { background: #000000; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+  }
+
+  .btn-secondary:hover { background: var(--line); }
+
+  /* ===== Loading ===== */
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .spinner {
+    width: 24px;
+    height: 24px;
+    border: 2.5px solid var(--line-strong);
+    border-top-color: var(--mood-accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: #FFFFFF;
+    padding: 12px 20px;
+    border-radius: var(--radius-chip);
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(.2, .8, .2, 1), opacity 0.3s ease;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  footer {
+    margin-top: 48px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  footer a {
+    color: var(--text-sub);
+    text-decoration: none;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="date-chip" id="dateChip">오늘</div>
+    <div class="hero-label">오늘 서울은</div>
+    <div class="mood-emoji" id="moodEmoji">☀️</div>
+    <h1 class="mood-title" id="moodTitle">불러오는 중</h1>
+    <p class="mood-subtitle" id="moodSubtitle">잠시만 기다려주세요</p>
+    <div class="weather-chip" id="weatherChip" style="display:none;">
+      <span class="dot"></span>
+      <span id="weatherText">서울 · --°C</span>
+    </div>
+  </header>
+
+  <div class="section-header">
+    <div class="section-title" id="sectionTitle">오늘 가기 좋은 동네</div>
+    <div class="section-meta" id="sectionMeta">총 --곳</div>
+  </div>
+
+  <section class="cards" id="cards">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div>서울 날씨를 확인하는 중</div>
+    </div>
+  </section>
+
+  <div class="actions" id="actions" style="display:none;">
+    <button class="btn btn-secondary" id="shuffleBtn">다시 추천받기</button>
+    <button class="btn btn-primary" id="shareBtn">공유하기</button>
+  </div>
+
+  <footer>
+    날씨 데이터 · <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast">복사됐어요</div>
+
+<script>
+// ============================================================
+// 데이터: 동네 10곳
+// ============================================================
+const NEIGHBORHOODS = {
+  seongsu: {
+    name: "성수", emoji: "🏢",
+    tag: "매일 새로워지는 거리",
+    desc: "오래된 공장과 감각적인 팝업이 나란히 있는 동네. 주말엔 사람이 북적이지만, 평일 오전엔 의외로 한적해서 카페 구경하기 좋아요. 걸을 때마다 새 가게가 생겨서 지겨울 틈이 없어요.",
+    places: ["성수연방 (복합문화공간)", "대림창고 (브런치 + 전시)", "어니언 성수 (벽돌 건물 카페)"]
+  },
+  yeonnam: {
+    name: "연남", emoji: "🌳",
+    tag: "햇살 스며드는 산책길",
+    desc: "경의선숲길을 따라 카페와 작은 가게들이 늘어서 있어요. 느긋하게 걷다가 마음에 드는 곳에 앉기 좋은 동네. 봄엔 벚꽃, 가을엔 단풍 때문에 특히 예뻐요.",
+    places: ["경의선숲길 (산책)", "연남동 책거리", "코시모스빌 (편집숍 + 카페)"]
+  },
+  hongdae: {
+    name: "홍대", emoji: "🎸",
+    tag: "거리 곳곳이 무대가 되는",
+    desc: "낮에도 밤에도 에너지가 넘치는 동네. 거리 공연, 빈티지숍, 독립 서점, 작은 라이브 클럽까지 구경거리가 끊이지 않아요. 골목마다 결이 달라서 어느 쪽으로 꺾느냐에 따라 전혀 다른 동네처럼 느껴져요.",
+    places: ["걷고 싶은 거리 + 홍대 놀이터", "연트럴파크 방향 골목", "땡스북스 / 유어마인드", "무신사 테라스 / AK& 홍대", "상수 방향 골목"]
+  },
+  hapjeong: {
+    name: "합정", emoji: "🌙",
+    tag: "차분하게 기분 내는",
+    desc: "홍대 옆이지만 결이 완전 달라요. 세련된 카페와 레스토랑이 많고 분위기가 한 톤 차분해요. 한강도 가까워서 식사 후에 산책하기 좋고, 혼자든 둘이든 어울리는 동네예요.",
+    places: ["메세나폴리스 (복합 쇼핑몰)", "망원한강공원 (도보 10분)", "앤트러사이트 합정 (커피 로스터리)"]
+  },
+  ikseondong: {
+    name: "익선동", emoji: "🏮",
+    tag: "시간이 천천히 흐르는 한옥 골목",
+    desc: "좁은 한옥 골목 사이사이로 카페와 작은 가게들이 숨어있어요. 걸어 다니는 것만으로도 운치 있고, 비 오는 날이나 눈 오는 날엔 처마 아래 풍경이 특히 예뻐요. 번잡한 도심 한가운데서 잠깐 숨 돌리기 좋은 동네예요.",
+    places: ["익선동 한옥거리 (골목 산책)", "르블란서 (한옥 프렌치 카페)", "경양식1920 (오래된 경양식집)"]
+  },
+  seochon: {
+    name: "서촌", emoji: "🌿",
+    tag: "혼자 걷기 좋은 조용한 동네",
+    desc: "경복궁 서쪽의 한적한 동네. 오래된 한옥과 작은 갤러리, 독립 서점이 어우러져 있어요. 북촌보다 덜 붐비고 결이 더 차분해서, 생각 정리하고 싶은 날이나 혼자 시간을 보내고 싶은 날에 어울려요.",
+    places: ["통인시장 (도시락 카페 유명)", "대오서점 (오래된 서점)", "보안책방 (복합 문화공간)"]
+  },
+  euljiro: {
+    name: "을지로", emoji: "🕯️",
+    tag: "낡은 건물에 숨어있는 힙",
+    desc: "공구상가와 인쇄골목 사이로 숨겨진 카페와 바가 많아서 '힙지로'라 불리는 동네. 낡은 건물의 2층, 3층으로 올라가면 전혀 다른 세계가 펼쳐져요. 흐리거나 비 오는 날 특유의 묘한 분위기가 제일 살아나요.",
+    places: ["호텔수선화 (숨은 바 겸 카페)", "커피한약방 (을지로 대표 카페)", "세운상가 (옥상 전망대 + 공간)"]
+  },
+  hannam: {
+    name: "한남", emoji: "🖼️",
+    tag: "세련되게 기분 내는",
+    desc: "갤러리, 편집숍, 감각적인 레스토랑이 모여 있는 동네. 옷 잘 입고 나가고 싶어지는 거리예요. 한 번에 많은 걸 볼 수 있어서 혼자서도 좋고, 특별한 날에도 어울려요.",
+    places: ["리움미술관 (현대미술 전시)", "꼼데가르송 한남 (편집숍)", "사운즈한남 (복합공간)"]
+  },
+  mangwon: {
+    name: "망원", emoji: "🧺",
+    tag: "동네 산책하는 기분",
+    desc: "젊은 감성의 카페와 가게가 있으면서도 동네 특유의 생활감이 살아있는 곳. 망원시장에선 로컬 먹거리를 즐기고, 한강공원까지 걸어서 갈 수 있어요. 힘 빼고 일상처럼 다니기 좋은 동네예요.",
+    places: ["망원시장 (로컬 먹거리)", "망원한강공원 (한강 산책)", "프릳츠 커피 (유명 로스터리)"]
+  },
+  seoulforest: {
+    name: "서울숲", emoji: "🌳",
+    tag: "초록이 가득한 쉼표",
+    desc: "서울 한복판에 있는 진짜 숲. 산책로, 사슴 방사장, 작은 호수까지 있어서 머리 식히기 딱이에요. 공원 근처엔 감각적인 카페와 편집숍이 모여 있어서 산책 + 카페 코스가 자연스럽게 완성돼요.",
+    places: ["서울숲 공원 (산책, 사슴 방사장)", "카페 할리스 서울숲 (공원 뷰)", "언더스탠드에비뉴 (복합 문화공간)"]
+  }
+};
+
+// ============================================================
+// 데이터: 무드별 동네 풀 + 스타일
+// ============================================================
+const MOODS = {
+  snow: {
+    emoji: "❄️", title: "눈 오는 날", subtitle: "포근하고 설레는 하루",
+    tint: "#E8F0FA", accent: "#5B8DEF",
+    pool: ["ikseondong", "seochon", "seongsu", "hannam"]
+  },
+  rain: {
+    emoji: "☔", title: "비 오는 날", subtitle: "실내에 머무르고 싶은 하루",
+    tint: "#DCE5DC", accent: "#4A7A5C",
+    pool: ["euljiro", "ikseondong", "seochon", "hannam"]
+  },
+  hot: {
+    emoji: "🔥", title: "더운 날", subtitle: "시원한 곳을 찾게 되는 하루",
+    tint: "#FFE0D6", accent: "#E96B3A",
+    pool: ["seoulforest", "mangwon", "seongsu", "yeonnam"]
+  },
+  cold: {
+    emoji: "🧊", title: "추운 날", subtitle: "따뜻한 곳이 당기는 하루",
+    tint: "#D6E5F5", accent: "#3E78B5",
+    pool: ["euljiro", "ikseondong", "seochon", "hapjeong"]
+  },
+  cloudy: {
+    emoji: "☁️", title: "흐린 날", subtitle: "묘하게 차분한 하루",
+    tint: "#E8E4F0", accent: "#7B7094",
+    pool: ["euljiro", "hannam", "seochon", "yeonnam"]
+  },
+  sunny: {
+    emoji: "☀️", title: "맑은 날", subtitle: "산책하기 좋은 하루",
+    tint: "#FFF3C7", accent: "#F5A623",
+    pool: ["seoulforest", "mangwon", "yeonnam", "seongsu", "hongdae"]
+  }
+};
+
+// ============================================================
+// 날씨 → 무드 판정
+// WMO weather code 참고: https://open-meteo.com/en/docs
+// 우선순위: 눈 > 비 > 무더움(28↑) > 추움(5↓) > 흐림 > 맑음
+// ============================================================
+function classifyMood(weatherCode, temp) {
+  const snowCodes = [71, 73, 75, 77, 85, 86];
+  const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+  const cloudyCodes = [3, 45, 48];
+
+  if (snowCodes.includes(weatherCode)) return "snow";
+  if (rainCodes.includes(weatherCode)) return "rain";
+  if (temp >= 28) return "hot";
+  if (temp <= 5) return "cold";
+  if (cloudyCodes.includes(weatherCode)) return "cloudy";
+  return "sunny";
+}
+
+// ============================================================
+// 날씨 데이터 가져오기 (Open-Meteo, API 키 불필요)
+// ============================================================
+async function fetchWeather() {
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m,weather_code&timezone=Asia/Seoul";
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("weather fetch failed");
+    const data = await res.json();
+    return {
+      temp: Math.round(data.current.temperature_2m),
+      code: data.current.weather_code,
+      ok: true
+    };
+  } catch (e) {
+    console.warn("Weather API 실패, 계절 기본값 사용:", e);
+    return fallbackByMonth();
+  }
+}
+
+// 날씨 API 실패 시: 계절 기반 기본값
+function fallbackByMonth() {
+  const month = new Date().getMonth() + 1;
+  if (month === 12 || month <= 2) return { temp: 2, code: 0, ok: false };
+  if (month >= 6 && month <= 8) return { temp: 30, code: 1, ok: false };
+  return { temp: 18, code: 1, ok: false };
+}
+
+// ============================================================
+// 동네 셔플: 풀에서 4개 뽑기 (풀이 4개 이하면 전체)
+// ============================================================
+function pickNeighborhoods(pool, count = 4) {
+  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, Math.min(count, pool.length));
+}
+
+// ============================================================
+// UI 렌더링
+// ============================================================
+function renderDate() {
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const day = days[now.getDay()];
+  document.getElementById("dateChip").textContent = `${y}.${m}.${d} ${day}요일`;
+}
+
+function applyMoodTheme(mood) {
+  const m = MOODS[mood];
+  document.documentElement.style.setProperty("--mood-tint", m.tint);
+  document.documentElement.style.setProperty("--mood-accent", m.accent);
+}
+
+function renderMood(mood, weather) {
+  const m = MOODS[mood];
+  document.getElementById("moodEmoji").textContent = m.emoji;
+  document.getElementById("moodTitle").textContent = m.title;
+  document.getElementById("moodSubtitle").textContent = m.subtitle;
+
+  const chip = document.getElementById("weatherChip");
+  const chipText = document.getElementById("weatherText");
+  chip.style.display = "inline-flex";
+  if (weather.ok) {
+    chipText.textContent = `서울 · ${weather.temp}°C`;
+  } else {
+    chipText.textContent = "서울";
+  }
+}
+
+const TAROT_BACK_IMAGE = "https://res.cloudinary.com/dpvcmcpc2/image/upload/v1776844148/Remove_the_entire_background_from_the_provided_tar-1776844122416_dykcwv.png";
+
+// 모든 카드 높이를 가장 큰 카드 기준으로 통일
+function equalizeCardHeights() {
+  const inners = document.querySelectorAll(".flip-card-inner");
+  if (!inners.length) return;
+
+  // 리셋 후 자연스러운 높이 측정
+  inners.forEach(el => { el.style.minHeight = ""; });
+
+  let maxH = 0;
+  inners.forEach(el => {
+    if (el.offsetHeight > maxH) maxH = el.offsetHeight;
+  });
+
+  inners.forEach(el => { el.style.minHeight = maxH + "px"; });
+}
+
+function renderCards(keys) {
+  const container = document.getElementById("cards");
+  container.innerHTML = "";
+
+  keys.forEach((key) => {
+    const n = NEIGHBORHOODS[key];
+    const flip = document.createElement("div");
+    flip.className = "flip-card";
+    flip.setAttribute("role", "button");
+    flip.setAttribute("tabindex", "0");
+    flip.setAttribute("aria-label", `${n.name} 카드 — 탭해서 열어보기`);
+    flip.innerHTML = `
+      <div class="flip-card-inner">
+        <div class="face face-back">
+          <img class="card-back-image" src="${TAROT_BACK_IMAGE}" alt="카드 뒷면" loading="lazy" />
+          <div class="back-hint">탭해서 열어보기</div>
+        </div>
+        <div class="face card">
+          <div class="card-badge">${n.emoji}</div>
+          <h2 class="card-name">${n.name}</h2>
+          <p class="card-tag">${n.tag}</p>
+          <p class="card-desc">${n.desc}</p>
+          <ul class="places">
+            ${n.places.map(p => `<li>${p}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+    `;
+
+    const toggle = () => flip.classList.toggle("flipped");
+    flip.addEventListener("click", toggle);
+    flip.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle();
+      }
+    });
+
+    container.appendChild(flip);
+  });
+
+  document.getElementById("sectionMeta").textContent = `총 ${keys.length}곳`;
+  document.getElementById("actions").style.display = "flex";
+
+  // DOM 업데이트 + 폰트 렌더링 후 높이 동기화
+  requestAnimationFrame(() => {
+    requestAnimationFrame(equalizeCardHeights);
+  });
+}
+
+// ============================================================
+// 공유하기
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+async function handleShare() {
+  const mood = MOODS[currentMood];
+  const neighborhoodNames = currentNeighborhoods
+    .map(k => NEIGHBORHOODS[k].name)
+    .join(", ");
+  const text = `오늘의 서울 무드 ${mood.emoji}\n${mood.title} — ${mood.subtitle}\n\n오늘 가기 좋은 동네: ${neighborhoodNames}`;
+  const url = window.location.href;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "오늘의 서울 무드", text, url });
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    showToast("복사됐어요");
+  } catch (e) {
+    showToast("공유에 실패했어요");
+  }
+}
+
+// ============================================================
+// 실행
+// ============================================================
+let currentMood = "sunny";
+let currentNeighborhoods = [];
+
+async function init() {
+  renderDate();
+  const weather = await fetchWeather();
+  currentMood = classifyMood(weather.code, weather.temp);
+  applyMoodTheme(currentMood);
+  renderMood(currentMood, weather);
+
+  const pool = MOODS[currentMood].pool;
+  currentNeighborhoods = pickNeighborhoods(pool, 4);
+  renderCards(currentNeighborhoods);
+}
+
+document.getElementById("shuffleBtn").addEventListener("click", () => {
+  const pool = MOODS[currentMood].pool;
+  currentNeighborhoods = pickNeighborhoods(pool, 4);
+  renderCards(currentNeighborhoods);
+});
+
+document.getElementById("shareBtn").addEventListener("click", handleShare);
+
+// 화면 크기 변경 시 카드 높이 재계산 (디바운스)
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(equalizeCardHeights, 150);
+});
+
+// Pretendard 폰트 로딩 후 한 번 더 재계산
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    setTimeout(equalizeCardHeights, 50);
+  });
+}
+
+init();
+</script>
+
+</body>
+</html>
